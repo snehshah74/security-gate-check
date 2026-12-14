@@ -1,0 +1,13 @@
+Stage 1 gate is Dec 19. Every log source should be flowing before the parallel run starts.
+Top priority is catching MFA push fatigue on Okta. We had two incidents in October.
+Flag impossible travel for anyone signing in through Entra or the VPN.
+Ransomware alerts from CrowdStrike should auto-contain the host when severity is Critical.
+Suspend the Okta account when an analyst confirms an MFA fatigue attack.
+We run three AWS accounts: prod, staging and shared-services. All three need to be covered.
+VIP users: Dana Whitfield (CFO, dana.whitfield@harborline.example) and Marco Reyes (CEO, marco.reyes@harborline.example).
+Service accounts that should never sign in interactively: svc-backup and svc-etl.
+Critical assets: domain controllers HL-DC01 and HL-DC02, payroll server HL-PAY01.
+Phishing reports should open a ServiceNow incident in the SOC queue.
+Firewall: watch for outbound traffic to known command-and-control addresses.
+Keep the legacy Splunk alerts coming in until cutover. Dev's team owns the token.
+Not sure if we need DLP alerts from Microsoft Purview, can discuss later.

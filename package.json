@@ -1,0 +1,3 @@
+{ "name": "security-gate-check", "version": "1.0.0", "private": true, "description": "Stage 1 gate check for onboarding a customer's security log sources",
+  "scripts": { "build": "node build-pages.js", "test": "node test/run.js && node test/agent.js", "start": "node build-pages.js && node server.js", "deploy": "node build-pages.js && npx wrangler deploy" },
+  "engines": { "node": ">=18" } }

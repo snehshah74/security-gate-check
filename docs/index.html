@@ -1,0 +1,578 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage 1 gate check</title>
+<style>
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+:root{--bg:#14181D;--card:#1C2128;--ink:#E7EAED;--ink2:#A3ADB8;--ink3:#78838F;--line:#2C343D;--late:#F0A63A;--hot:#EF6A5B;--ok:#6FB59A;--bar:#3A4550;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--late);outline-offset:2px}
+.page{max-width:1240px;margin:0 auto;padding:24px 24px 56px}
+.top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:46ch}
+.nums{display:flex;gap:28px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--late)}.nums div span{font-size:13px;color:var(--ink2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:700}.s{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:960px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
+.cols>div{min-width:0}
+.tag{display:inline-block;font:700 11px/1 var(--mono);padding:3px 5px 2px;border-radius:3px;border:1px solid var(--ink3);color:var(--ink2);margin-right:6px;vertical-align:1px}.tag.stat{border-color:var(--hot);color:var(--hot)}.tag.urgent{border-color:var(--late);color:var(--late)}
+.tt{width:100%;border-collapse:collapse;font-size:14.5px}.tt th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 6px;border-bottom:1px solid var(--ink3)}.tt td{padding:8px 6px;border-bottom:1px solid var(--line)}.tt .n{text-align:right;font:400 13.5px var(--mono);font-variant-numeric:tabular-nums}.tt th.n{text-align:right;font-family:var(--ui)}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink2);background:transparent}.btn.pri{background:var(--late);color:#1A1204;border-color:var(--late);font-weight:700}.btn:disabled{opacity:.5}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password],input[type=number]{height:38px;border:1px solid var(--ink3);background:#12161A;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:#3A1E1B;color:#F6C3BC;padding:8px 12px;border-radius:8px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--late);border-radius:50%}
+.lede{max-width:72ch}
+textarea{height:130px}#samples{height:150px}
+.lbl{font-size:13px;color:var(--ink2);margin:10px 0 4px;display:block}
+.gate{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gate .call{font:700 22px/1 var(--mono);padding:8px 12px;border-radius:8px;border:2px solid var(--hot);color:var(--hot)}.gate .call.go{border-color:var(--ok);color:var(--ok)}.gate p{margin:0;flex:1 1 320px}
+.st{font:700 11px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}.st.b{border-color:var(--hot);color:var(--hot)}.st.w{border-color:var(--late);color:var(--late)}
+.tt td{vertical-align:top}.tt td.why{color:var(--ink2);font-size:13.5px}.tt td .fix{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.ql{margin:0;padding-left:20px}.ql li{margin:4px 0;font-size:14.5px}.m{color:var(--ink3);font-size:12.5px;margin-left:4px}
+.scroll{overflow-x:auto}.mode{color:var(--ink2);font-size:13.5px;margin:8px 0 0}
+</style></head><body><div class="page">
+<div class="top"><h1 class="title">Stage 1 gate check<small class="lede">Log source ingestion and parser validation for a new security operations customer. The customer sends its source inventory, sample events and kickoff notes. Code checks every source; the agent reads the notes and maps in-house sources to the common schema. You get the go-live call, what stops it, who fixes it, and the questions to send back.</small></h1><div class="nums" id="nums"></div></div>
+<div class="card gate" id="gate"></div>
+<div class="cols"><div>
+ <div class="card"><h2>Source checklist</h2><p class="s">Credentials and scopes, parsing, field mapping, timestamps, volume and delay, checked in code. The first issue on a source is the one that stops the gate.</p>
+  <div class="scroll"><table class="tt" id="srcs"></table></div><div class="row2" style="margin-top:8px"><button class="btn" id="dlcsv">Download checklist CSV</button></div></div>
+ <div class="card"><h2>Detection coverage</h2><p class="s">Each detection the kickoff notes ask for, and whether a ready source maps every field it needs.</p><div class="scroll"><table class="tt" id="ucs"></table></div></div>
+ <div class="card"><h2>RAID log</h2><p class="s">Issues, risks, dependencies and assumptions, with owners from the inventory. Due dates are proposals, two business days from the check.</p><div class="scroll"><table class="tt" id="raid"></table></div></div>
+ <div class="card"><h2>Field mapping</h2><p class="s">Common schema field, where it sits in each source, and the share of sample events that carry it. "agent" rows were proposed by the agent and checked against the samples.</p><div class="scroll"><table class="tt" id="map"></table></div><div class="row2" style="margin-top:8px"><button class="btn" id="dlmap">Download mapping CSV</button></div></div>
+ </div><div>
+ <div class="card"><h2>Customer inputs</h2><p class="s">Inventory columns: source_id, product, category, connection, auth, scopes_granted (semicolons), expected_per_day, observed_last_24h, owner. Samples: one JSON event per line with "_source" (and "_received" if you have it); syslog lines go in "raw".</p>
+  <label class="lbl" for="inventory">Source inventory CSV</label><textarea id="inventory" spellcheck="false"></textarea>
+  <label class="lbl" for="samples">Sample events (NDJSON)</label><textarea id="samples" spellcheck="false"></textarea>
+  <label class="lbl" for="notes">Kickoff notes, one per line</label><textarea id="notes"></textarea>
+  <div class="row2" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="run">Run the gate check</button><button class="btn" id="reset">Use the sample</button></div>
+  <div class="agentmsg" id="amsg"></div><p class="mode" id="mode"></p><ul id="steps"></ul>
+  <details class="conn"><summary>Connect an agent backend</summary><div class="row2"><input type="text" id="apiurl" placeholder="https://your-worker.workers.dev" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details></div>
+ <div class="card"><h2>Questions for the customer</h2><p class="s">From the agent's reading, the checks, and any note line that did not become a check.</p><ol class="ql" id="qs"></ol><div class="row2" style="margin-top:8px"><button class="btn" id="cpq">Copy questions</button></div></div>
+ <div class="card"><h2>Response actions</h2><p class="s">Automations the notes ask for, and whether the integration has the scope to run them.</p><ul class="ql" id="resp"></ul></div>
+ <div class="card"><h2>Environment context</h2><p class="s">VIP users, service accounts and critical assets from the notes, and whether they show up in the samples.</p><ul class="ql" id="ctxl"></ul></div>
+ <div class="card"><h2>What the agent could not back up</h2><p class="s">Anything naming a source, field path, action or note line that the inputs do not contain is rejected here and left out of the report.</p><ul class="ql" id="rej"></ul></div>
+ </div></div>
+<script src="config.js"></script>
+<script>
+const CATALOG=(function(){const module={exports:{}};const exports=module.exports;'use strict';
+// What the gate check knows about security data sources. All of it is data, kept apart from the checks.
+// The scope names follow each vendor's public API docs as of late 2026, but treat them as illustrative:
+// check them against the vendor's current docs before relying on them in a real onboarding.
+
+// Common schema (a small, OCSF-style subset). Each category of log source maps to one event class.
+const CLASSES = {
+  identity: { label: 'Authentication', required: ['time', 'user', 'src_ip', 'status'], optional: ['auth_factor', 'device', 'event_type'] },
+  vpn: { label: 'Authentication', required: ['time', 'user', 'src_ip', 'status'], optional: ['auth_factor', 'device'] },
+  edr: { label: 'Detection finding', required: ['time', 'device', 'severity', 'title'], optional: ['user', 'src_ip'] },
+  siem: { label: 'Detection finding', required: ['time', 'title', 'severity'], optional: ['user', 'device', 'src_ip'] },
+  cloud: { label: 'API activity', required: ['time', 'user', 'operation', 'src_ip', 'cloud_account'], optional: ['region', 'status'] },
+  email: { label: 'Email activity', required: ['time', 'sender', 'recipient', 'verdict'], optional: ['title'] },
+  firewall: { label: 'Network activity', required: ['time', 'src_ip', 'dst_ip', 'dst_port', 'action'], optional: ['user', 'device'] },
+};
+const CATEGORY_WORDS = [[/identity|idp|sso|directory/, 'identity'], [/vpn|remote access/, 'vpn'], [/edr|xdr|endpoint/, 'edr'], [/siem/, 'siem'],
+  [/cloud|aws|azure|gcp/, 'cloud'], [/e-?mail|mail/, 'email'], [/firewall|ngfw|network/, 'firewall'], [/ticket|itsm|soar|case/, 'ticketing']];
+
+// Known products. read = scopes the read connector needs. actions = response actions and the scope each one needs.
+// map = where each common field sits in the product's events (dot paths; a.b.0.c reaches into arrays; x+y joins two fields).
+const VENDORS = [
+  { id: 'okta', match: /okta/i, category: 'identity', read: ['okta.logs.read', 'okta.users.read'],
+    actions: { suspend_user: 'okta.users.manage', clear_sessions: 'okta.sessions.manage' },
+    map: { time: 'published', user: 'actor.alternateId', src_ip: 'client.ipAddress', status: 'outcome.result', auth_factor: 'debugContext.debugData.factor', event_type: 'eventType' } },
+  { id: 'entra', match: /entra|azure ad|azure active directory/i, category: 'identity', read: ['AuditLog.Read.All', 'Directory.Read.All'],
+    actions: { disable_user: 'User.ReadWrite.All', revoke_sessions: 'User.RevokeSessions.All' },
+    map: { time: 'createdDateTime', user: 'userPrincipalName', src_ip: 'ipAddress', status: 'status.errorCode', device: 'deviceDetail.displayName', auth_factor: 'authenticationDetails.0.authenticationMethod' } },
+  { id: 'gworkspace', match: /google workspace|g ?suite/i, category: 'identity', read: ['admin.reports.audit.readonly'], actions: {},
+    map: { time: 'id.time', user: 'actor.email', src_ip: 'ipAddress', status: 'events.0.name', event_type: 'id.applicationName' } },
+  { id: 'crowdstrike', match: /crowdstrike|falcon/i, category: 'edr', read: ['Alerts: Read', 'Hosts: Read'],
+    actions: { contain_host: 'Hosts: Write' },
+    map: { time: 'created_timestamp', device: 'device.hostname', severity: 'severity_name', title: 'display_name', user: 'user_name', src_ip: 'device.local_ip' } },
+  { id: 'sentinelone', match: /sentinel ?one/i, category: 'edr', read: ['Viewer'], actions: { isolate_host: 'IR Team' },
+    map: { time: 'createdAt', device: 'agentRealtimeInfo.agentComputerName', severity: 'threatInfo.confidenceLevel', title: 'threatInfo.threatName' } },
+  { id: 'cloudtrail', match: /cloudtrail|\baws\b/i, category: 'cloud', read: ['s3:GetObject', 'sqs:ReceiveMessage', 'sqs:DeleteMessage'], actions: {},
+    map: { time: 'eventTime', user: 'userIdentity.arn', operation: 'eventName', src_ip: 'sourceIPAddress', cloud_account: 'recipientAccountId', region: 'awsRegion', status: 'errorCode' } },
+  { id: 'defender_o365', match: /defender for office|office 365|microsoft 365/i, category: 'email', read: ['SecurityAlert.Read.All', 'ThreatHunting.Read.All'], actions: {},
+    map: { time: 'Timestamp', sender: 'SenderFromAddress', recipient: 'RecipientEmailAddress', verdict: 'DeliveryAction', title: 'Subject' } },
+  { id: 'fortigate', match: /fortigate|fortinet/i, category: 'firewall', read: [], actions: {}, format: 'kv',
+    map: { time: 'date+time', src_ip: 'srcip', dst_ip: 'dstip', dst_port: 'dstport', action: 'action', device: 'devname', user: 'user' } },
+  { id: 'splunk', match: /splunk/i, category: 'siem', read: ['search'], actions: {},
+    map: { time: '_time', title: 'search_name', severity: 'urgency', user: 'user', device: 'dest', src_ip: 'src' } },
+  { id: 'sentinel', match: /microsoft sentinel|azure sentinel/i, category: 'siem', read: ['Microsoft Sentinel Reader'], actions: {},
+    map: { time: 'TimeGenerated', title: 'AlertName', severity: 'AlertSeverity', device: 'CompromisedEntity' } },
+  { id: 'servicenow', match: /servicenow/i, category: 'ticketing', read: [], actions: { create_ticket: 'itil' } },
+  { id: 'jira', match: /jira/i, category: 'ticketing', read: [], actions: { create_ticket: 'Create issues' } },
+];
+const ACTION_LABEL = { suspend_user: 'suspend a user', clear_sessions: 'clear a user\'s sessions', disable_user: 'disable a user', revoke_sessions: 'revoke a user\'s sessions',
+  contain_host: 'contain a host', isolate_host: 'isolate a host', create_ticket: 'open a ticket' };
+
+// Detection use cases a kickoff note can ask for. Each needs a ready source of one of these categories with these fields mapped.
+const USE_CASES = [
+  { id: 'mfa_fatigue', label: 'MFA push fatigue', categories: ['identity'], fields: ['time', 'user', 'auth_factor', 'status'], words: /mfa (push )?fatigue|push (bombing|spam)/i },
+  { id: 'impossible_travel', label: 'Impossible travel and risky sign-ins', categories: ['identity', 'vpn'], fields: ['time', 'user', 'src_ip', 'status'], words: /impossible travel|risky sign/i },
+  { id: 'brute_force', label: 'Password spraying and brute force', categories: ['identity', 'vpn'], fields: ['time', 'user', 'src_ip', 'status'], words: /brute ?force|password spray/i },
+  { id: 'endpoint_malware', label: 'Malware and ransomware on endpoints', categories: ['edr'], fields: ['time', 'device', 'severity', 'title'], words: /ransomware|malware/i },
+  { id: 'cloud_privilege', label: 'Risky cloud console and IAM changes', categories: ['cloud'], fields: ['time', 'user', 'operation', 'cloud_account'], words: /iam change|root (account|login)|console login/i },
+  { id: 'phishing', label: 'Phishing and malicious email', categories: ['email'], fields: ['time', 'sender', 'recipient', 'verdict'], words: /phish/i },
+  { id: 'network_c2', label: 'Outbound traffic to command-and-control hosts', categories: ['firewall'], fields: ['time', 'src_ip', 'dst_ip', 'dst_port', 'action'], words: /\bc2\b|command.and.control|beacon/i },
+  { id: 'siem_alerts', label: 'Triage of the existing SIEM\'s alerts', categories: ['siem'], fields: ['time', 'title', 'severity'], words: /(siem|splunk|sentinel|qradar) alerts/i },
+];
+const CONTEXT_TYPES = { vip: 'VIP user', service_account: 'Service account', critical_asset: 'Critical asset' };
+
+module.exports = { CLASSES, CATEGORY_WORDS, VENDORS, ACTION_LABEL, USE_CASES, CONTEXT_TYPES };
+
+;return module.exports})();
+const SAMPLE=(function(){const module={exports:{}};const exports=module.exports;'use strict';
+// A made-up customer, Harborline Logistics, a week before its Stage 1 gate. No real company, person or log.
+// IP addresses come from the documentation ranges (192.0.2.x, 198.51.100.x, 203.0.113.x) and private ranges.
+
+const AS_OF = '2026-12-12T12:00:00Z';
+
+const INVENTORY = `source_id,product,category,connection,auth,scopes_granted,expected_per_day,observed_last_24h,owner
+okta,Okta Workforce Identity,identity,API,OAuth service app,okta.logs.read,120000,118400,Jen Alvarez (IAM)
+entra,Microsoft Entra ID,identity,API,App registration,AuditLog.Read.All;Directory.Read.All,90000,87250,Jen Alvarez (IAM)
+crowdstrike,CrowdStrike Falcon,edr,API,API client,Alerts: Read;Hosts: Read,400,388,Sam Okafor (Endpoint)
+cloudtrail,AWS CloudTrail,cloud,S3 + SQS,IAM role,s3:GetObject;sqs:ReceiveMessage;sqs:DeleteMessage,180000,41300,Rafael Ortiz (Cloud)
+m365,Microsoft Defender for Office 365,email,API,App registration,SecurityAlert.Read.All;ThreatHunting.Read.All,25000,24100,Jen Alvarez (IAM)
+fortigate,FortiGate firewalls,firewall,Syslog,None (syslog over TLS),,2000000,1910000,Kim Tran (Network)
+vpn,Harborline VPN gateway (in-house),vpn,Webhook,Shared secret,,15000,14820,Kim Tran (Network)
+splunk,Splunk Enterprise,siem,API,Pending,,3000,0,Dev Patel (SOC)
+gworkspace,Google Workspace,identity,API,Service account,admin.reports.audit.readonly,8000,7900,Jen Alvarez (IAM)
+servicenow,ServiceNow,ticketing,API,Integration user,itil,,,Dev Patel (SOC)
+`;
+
+const NOTES = `Stage 1 gate is Dec 19. Every log source should be flowing before the parallel run starts.
+Top priority is catching MFA push fatigue on Okta. We had two incidents in October.
+Flag impossible travel for anyone signing in through Entra or the VPN.
+Ransomware alerts from CrowdStrike should auto-contain the host when severity is Critical.
+Suspend the Okta account when an analyst confirms an MFA fatigue attack.
+We run three AWS accounts: prod, staging and shared-services. All three need to be covered.
+VIP users: Dana Whitfield (CFO, dana.whitfield@harborline.example) and Marco Reyes (CEO, marco.reyes@harborline.example).
+Service accounts that should never sign in interactively: svc-backup and svc-etl.
+Critical assets: domain controllers HL-DC01 and HL-DC02, payroll server HL-PAY01.
+Phishing reports should open a ServiceNow incident in the SOC queue.
+Firewall: watch for outbound traffic to known command-and-control addresses.
+Keep the legacy Splunk alerts coming in until cutover. Dev's team owns the token.
+Not sure if we need DLP alerts from Microsoft Purview, can discuss later.
+`;
+
+// Builds the sample events. Deterministic, so tests and the page always see the same data.
+function buildSamples() {
+  const out = [], base = Date.parse('2026-12-12T08:00:00Z');
+  const iso = (m) => new Date(base + m * 60000).toISOString().replace('.000', '');
+  const add = (o) => out.push(JSON.stringify(o));
+  const D = 'harborline.example';
+  // Okta: an MFA push storm on tom.becker, plus normal sign-ins.
+  const okta = [[5, 'priya.n', '203.0.113.21', 'SUCCESS', 'user.authentication.auth_via_mfa'], [40, 'tom.becker', '198.51.100.77', 'FAILURE', 'system.push.send_factor_verify_push'],
+    [41, 'tom.becker', '198.51.100.77', 'FAILURE', 'system.push.send_factor_verify_push'], [42, 'tom.becker', '198.51.100.77', 'FAILURE', 'system.push.send_factor_verify_push'],
+    [44, 'tom.becker', '198.51.100.77', 'SUCCESS', 'user.authentication.auth_via_mfa'], [90, 'dana.whitfield', '203.0.113.40', 'SUCCESS', 'user.authentication.auth_via_mfa'],
+    [150, 'li.wei', '203.0.113.88', 'SUCCESS', 'user.authentication.auth_via_mfa'], [200, 'priya.n', '203.0.113.21', 'SUCCESS', 'user.authentication.auth_via_mfa']];
+  okta.forEach(([m, u, ip, r, t]) => add({ _source: 'okta', _received: iso(m + 1), published: iso(m), eventType: t, actor: { alternateId: u + '@' + D }, client: { ipAddress: ip }, outcome: { result: r }, debugContext: { debugData: { factor: 'OKTA_VERIFY_PUSH' } } }));
+  // Entra: one sign-in from a far-away address shortly after a local one.
+  const entra = [[10, 'marco.reyes', '203.0.113.15', 0, 'HL-LT-0101', 'Microsoft Authenticator'], [70, 'marco.reyes', '192.0.2.200', 0, 'Unknown', 'Microsoft Authenticator'],
+    [30, 'svc-backup', '10.20.1.5', 0, 'HL-BKP01', 'Password'], [95, 'priya.n', '203.0.113.21', 50126, 'HL-LT-0333', 'Password'],
+    [120, 'tom.becker', '203.0.113.60', 0, 'HL-LT-0423', 'Microsoft Authenticator'], [180, 'li.wei', '203.0.113.88', 0, 'HL-LT-0512', 'Microsoft Authenticator']];
+  entra.forEach(([m, u, ip, code, dev, meth]) => add({ _source: 'entra', _received: iso(m + 3), createdDateTime: iso(m), userPrincipalName: u + '@' + D, ipAddress: ip, status: { errorCode: code }, deviceDetail: { displayName: dev }, authenticationDetails: [{ authenticationMethod: meth }] }));
+  // CrowdStrike alerts.
+  const cs = [[20, 'HL-LT-0423', 'High', 'Suspicious PowerShell', 'tom.becker', '10.20.4.23'], [65, 'HL-PAY01', 'Critical', 'Ransomware', 'svc-backup', '10.20.9.11'],
+    [66, 'HL-DC01', 'Critical', 'Credential dumping', 'svc-backup', '10.20.0.10'], [140, 'HL-LT-0512', 'Medium', 'Adware', 'li.wei', '10.20.4.51'], [210, 'HL-LT-0333', 'Low', 'Potentially unwanted program', 'priya.n', '10.20.4.33']];
+  cs.forEach(([m, h, s, t, u, ip]) => add({ _source: 'crowdstrike', _received: iso(m + 2), created_timestamp: iso(m), severity_name: s, display_name: t, user_name: u, device: { hostname: h, local_ip: ip } }));
+  // CloudTrail: only the prod account and one region show up.
+  const ct = [[15, 'li.wei', 'ConsoleLogin'], [16, 'li.wei', 'CreateAccessKey'], [60, 'rafael.ortiz', 'PutBucketPolicy'], [61, 'rafael.ortiz', 'GetObject'],
+    [130, 'li.wei', 'AttachUserPolicy'], [170, 'ci-deploy', 'UpdateFunctionCode']];
+  ct.forEach(([m, u, e], i) => add({ _source: 'cloudtrail', _received: iso(m + 6), eventTime: iso(m), eventName: e, userIdentity: { arn: 'arn:aws:iam::111122223333:user/' + u }, sourceIPAddress: i % 2 ? '198.51.100.9' : '203.0.113.88', recipientAccountId: '111122223333', awsRegion: 'us-east-1' }));
+  // Defender for Office 365 email events.
+  const em = [[12, 'billing@paymnt-portal.example', 'dana.whitfield', 'Invoice overdue', 'Blocked'], [33, 'news@vendor.example', 'priya.n', 'December update', 'Delivered'],
+    [58, 'hr@harb0rline.example', 'marco.reyes', 'Benefits change', 'Junked'], [101, 'ops@carrier.example', 'li.wei', 'Pickup schedule', 'Delivered'], [160, 'it-support@login-check.example', 'tom.becker', 'Verify your account', 'Blocked']];
+  em.forEach(([m, s, r, sub, a]) => add({ _source: 'm365', _received: iso(m + 4), Timestamp: iso(m), SenderFromAddress: s, RecipientEmailAddress: r + '@' + D, Subject: sub, DeliveryAction: a }));
+  // FortiGate syslog: local time with no zone, and two lines cut short in transit.
+  const fw = [['03:14:07', '10.20.4.23', '185.220.101.4', 443, 'deny'], ['03:15:40', '10.20.4.23', '185.220.101.4', 443, 'deny'], ['03:20:02', '10.20.0.10', '198.51.100.31', 53, 'accept'],
+    ['03:41:19', '10.20.9.11', '203.0.113.200', 8443, 'deny'], ['04:02:55', '10.20.4.51', '198.51.100.44', 443, 'accept'], ['04:30:10', '10.20.4.33', '192.0.2.10', 80, 'accept'],
+    ['05:12:31', '10.20.4.23', '185.220.101.4', 443, 'deny'], ['05:40:00', '10.20.0.11', '198.51.100.31', 53, 'accept']];
+  fw.forEach(([t, s, d, p, a], i) => add({ _source: 'fortigate', _received: iso(30 * i + 2), raw: 'date=2026-12-12 time=' + t + ' devname="HL-FW01" type="traffic" srcip=' + s + ' dstip=' + d + ' dstport=' + p + ' action="' + a + '"' }));
+  add({ _source: 'fortigate', _received: iso(250), raw: 'date=2026-12-12 time=05:5' });
+  add({ _source: 'fortigate', _received: iso(251), raw: 'date=2026' });
+  // In-house VPN: its own field names, epoch milliseconds.
+  const vpn = [[8, 'priya.n', '203.0.113.21', 'accept'], [25, 'tom.becker', '198.51.100.77', 'reject'], [26, 'tom.becker', '198.51.100.77', 'reject'],
+    [27, 'tom.becker', '198.51.100.77', 'reject'], [72, 'marco.reyes', '192.0.2.201', 'accept'], [190, 'li.wei', '203.0.113.88', 'accept']];
+  vpn.forEach(([m, u, ip, r]) => add({ _source: 'vpn', _received: iso(m + 1), ts_epoch_ms: base + m * 60000, acct: 'HARBORLINE\\' + u, client_addr: ip, result: r, gw: 'HL-VPN01', mfa: 'totp' }));
+  // Google Workspace login audit: arrives hours late.
+  const gw = [[0, 'priya.n', 'login_success'], [35, 'tom.becker', 'login_failure'], [80, 'dana.whitfield', 'login_success'], [110, 'li.wei', 'login_success'], [125, 'marco.reyes', 'login_success']];
+  gw.forEach(([m, u, ev], i) => add({ _source: 'gworkspace', _received: iso(m + 205 + i * 7), id: { time: iso(m), applicationName: 'login' }, actor: { email: u + '@' + D }, ipAddress: '203.0.113.' + (30 + i), events: [{ name: ev }] }));
+  return out.join('\n') + '\n';
+}
+const SAMPLES = buildSamples();
+
+// A stored reading of NOTES in the shape the agent submits, so the page shows the full result with no model key.
+const READING = {
+  gate_date: { date: '2026-12-19', line: 1 },
+  mappings: [
+    { source: 'vpn', field: 'time', path: 'ts_epoch_ms' }, { source: 'vpn', field: 'user', path: 'acct' }, { source: 'vpn', field: 'src_ip', path: 'client_addr' },
+    { source: 'vpn', field: 'status', path: 'result' }, { source: 'vpn', field: 'device', path: 'gw' }, { source: 'vpn', field: 'auth_factor', path: 'mfa' },
+  ],
+  use_cases: [
+    { use_case: 'mfa_fatigue', sources: ['okta'], line: 2 }, { use_case: 'impossible_travel', sources: ['entra', 'vpn'], line: 3 },
+    { use_case: 'endpoint_malware', sources: ['crowdstrike'], line: 4 }, { use_case: 'phishing', sources: ['m365'], line: 10 },
+    { use_case: 'network_c2', sources: ['fortigate'], line: 11 }, { use_case: 'siem_alerts', sources: ['splunk'], line: 12 },
+  ],
+  response: [{ source: 'crowdstrike', action: 'contain_host', line: 4 }, { source: 'okta', action: 'suspend_user', line: 5 }, { source: 'servicenow', action: 'create_ticket', line: 10 }],
+  context: [
+    { type: 'vip', value: 'dana.whitfield@harborline.example', line: 7 }, { type: 'vip', value: 'marco.reyes@harborline.example', line: 7 },
+    { type: 'service_account', value: 'svc-backup', line: 8 }, { type: 'service_account', value: 'svc-etl', line: 8 },
+    { type: 'critical_asset', value: 'HL-DC01', line: 9 }, { type: 'critical_asset', value: 'HL-DC02', line: 9 }, { type: 'critical_asset', value: 'HL-PAY01', line: 9 },
+  ],
+  assumptions: [{ text: 'The in-house VPN field "result" means accept or reject of the whole session, including MFA.', line: 3 }],
+  questions: [
+    { question: 'The CloudTrail samples only show account 111122223333 in us-east-1. Can you connect staging and shared-services, and any other regions in use?', line: 6 },
+    { question: 'Microsoft Purview is not in the source list. Should DLP alerts be part of this rollout or a later wave?', line: 13 },
+  ],
+  summary: 'The notes ask for six detections, three response actions and seven context entries; the VPN needed a custom field mapping.',
+};
+
+module.exports = { AS_OF, INVENTORY, NOTES, SAMPLES, READING };
+
+;return module.exports})();
+const DOMAIN=(function(){const module={exports:{}};const exports=module.exports;const require=function(p){return /catalog/.test(p)?CATALOG:SAMPLE};'use strict';
+// Stage 1 gate check: log source ingestion and parser validation.
+// A customer sends its source inventory, a batch of sample events and its kickoff notes. This file does every check:
+// credentials and scopes, parsing, the field mapping to a common schema, timestamps, volume and delay, detection coverage,
+// response permissions and environment context. The model only reads the notes and proposes field mappings;
+// nothing it says reaches the result without passing validate().
+
+const C = require('./catalog'); const S = require('./sample');
+const ORDER = ['missing credential', 'broken parser', 'timestamp or schema issue', 'incomplete or late data'];
+const MAX = { sources: 60, lines: 3000, perSource: 300, notes: 80 };
+
+const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n || 120);
+const idOf = s => clean(s, 40).toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+const pct = x => Math.round(x * 100);
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[,_\s]/g, '')); return isFinite(n) ? n : null; };
+const fmt = n => n == null ? '' : Math.round(n).toLocaleString('en-US');
+
+function splitCSV(text) {
+  text = String(text || '').replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
+  const cnt = c => first.split(c).length - 1; const d = [',', '\t', '|'].sort((a, b) => cnt(b) - cnt(a))[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i <= text.length; i++) {
+    const c = text[i];
+    if (c === undefined) { row.push(cur); if (row.some(x => x.trim())) rows.push(row); break; }
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === d) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x.trim())) rows.push(row); row = []; }
+    else cur += c;
+  }
+  return rows;
+}
+
+// Reads a field by dot path ("a.b.0.c"); "x+y" joins two fields with a space.
+function getPath(ev, path) {
+  if (!path || !ev) return undefined;
+  if (path.includes('+')) { const v = path.split('+').map(p => getPath(ev, p.trim())); return v.every(filled) ? v.join(' ') : undefined; }
+  let cur = ev;
+  for (const k of String(path).split('.')) { if (cur == null || typeof cur !== 'object') return undefined; cur = Array.isArray(cur) ? (/^\d+$/.test(k) ? cur[+k] : undefined) : cur[k]; }
+  return cur;
+}
+const filled = v => v !== undefined && v !== null && typeof v !== 'object' && !(typeof v === 'string' && !v.trim());
+// Every leaf path in an event, with one example value. Arrays are read at their first item.
+function leaves(ev, pre, out, depth) {
+  out = out || {}; pre = pre || ''; depth = depth || 0;
+  if (depth > 5 || ev == null) return out;
+  if (Array.isArray(ev)) { if (ev.length) leaves(ev[0], pre + '0.', out, depth + 1); return out; }
+  for (const k of Object.keys(ev)) {
+    if (!pre && (k[0] === '_' || k === 'raw')) continue;
+    const v = ev[k], p = pre + k;
+    if (v && typeof v === 'object') leaves(v, p + '.', out, depth + 1); else if (!(p in out)) out[p] = clean(v, 60);
+  }
+  return out;
+}
+
+// A time value to { ms, zone }. zone is false when the value has no time zone. null when it cannot be read.
+function timeOf(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const s = String(v).trim();
+  if (/^\d{10}(\d{3})?(\.\d+)?$/.test(s)) { const n = parseFloat(s), ms = n > 1e12 ? n : n * 1000; return ms > 946684800000 && ms < 4102444800000 ? { ms, zone: true } : null; }
+  let m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (m) { const z = m[3] ? (m[3].toUpperCase() === 'Z' ? 'Z' : m[3].replace(/^([+-]\d{2})(\d{2})$/, '$1:$2')) : 'Z'; const ms = Date.parse(m[1] + 'T' + m[2] + z); return isNaN(ms) ? null : { ms, zone: !!m[3] }; }
+  return null;
+}
+const median = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
+
+function categoryOf(text, vendor) {
+  const t = clean(text).toLowerCase();
+  for (const [re, c] of C.CATEGORY_WORDS) if (re.test(t)) return c;
+  return vendor ? vendor.category : 'other';
+}
+const hasScope = (granted, need) => granted.some(g => { g = g.toLowerCase(); const n = need.toLowerCase(); return g === n || g.endsWith('/' + n) || n.endsWith('/' + g); });
+const noCredential = a => !a || /^(pending|tbd|todo|none yet|not (yet )?(provided|created)|missing|n\/a|-)$/i.test(a);
+
+function parseKV(raw) {
+  const o = {}; let n = 0; const re = /([A-Za-z_][\w.-]*)=("([^"]*)"|\S*)/g; let m;
+  while ((m = re.exec(raw))) { o[m[1]] = m[3] !== undefined ? m[3] : m[2]; n++; }
+  return n >= 3 ? o : null;
+}
+
+// Reads the three inputs. Empty inputs mean the built-in sample.
+function prepare(body) {
+  body = body || {};
+  const same = (k, v) => String(body[k] || '').replace(/\r/g, '').trim() === v.trim();
+  const isSample = !['inventory', 'samples', 'notes'].some(k => String(body[k] || '').trim()) || (same('inventory', S.INVENTORY) && same('samples', S.SAMPLES) && same('notes', S.NOTES));
+  const inv = isSample ? S.INVENTORY : String(body.inventory || ''), smp = isSample ? S.SAMPLES : String(body.samples || ''), nts = isSample ? S.NOTES : String(body.notes || '');
+  const rows = splitCSV(inv); if (rows.length < 2) return { error: 'Add a source inventory with a header row and at least one source.' };
+  const head = rows[0].map(h => clean(h).toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  const ix = { id: col('source_id', 'source', 'id', 'name'), product: col('product', 'vendor', 'tool'), category: col('category', 'type', 'kind'), connection: col('connection', 'method', 'transport'),
+    auth: col('auth', 'credential'), scopes: col('scopes', 'permissions', 'roles'), expected: col('expected'), observed: col('observed', 'received'), owner: col('owner', 'contact') };
+  if (ix.product < 0 && ix.id < 0) return { error: 'The inventory needs a "product" or "source_id" column.' };
+  const warnings = [], sources = [], seen = new Set();
+  for (const r of rows.slice(1, MAX.sources + 1)) {
+    const g = i => i >= 0 ? clean(r[i]) : '';
+    const product = g(ix.product) || g(ix.id); let id = idOf(g(ix.id) || product); if (!id) continue;
+    while (seen.has(id)) id += '_2'; seen.add(id);
+    const vendor = C.VENDORS.find(v => v.match.test(product)) || null;
+    const category = categoryOf(g(ix.category), vendor);
+    sources.push({ id, product, category, kind: category === 'ticketing' ? 'response' : 'log', vendor, connection: g(ix.connection), auth: g(ix.auth),
+      scopes: g(ix.scopes).split(/[;|]/).map(s => clean(s)).filter(Boolean), expected: num(g(ix.expected)), observed: num(g(ix.observed)), owner: g(ix.owner) || 'Customer contact', events: [], failed: [] });
+  }
+  if (rows.length - 1 > MAX.sources) warnings.push('Only the first ' + MAX.sources + ' sources were read.');
+  if (!sources.length) return { error: 'No sources found in the inventory.' };
+  const byId = new Map(sources.map(s => [s.id, s])); let received = 0;
+  const lines = String(smp).split(/\r?\n/).filter(l => l.trim());
+  if (lines.length > MAX.lines) warnings.push('Only the first ' + MAX.lines + ' sample lines were read.');
+  let notJSON = 0, unknown = new Set();
+  for (const l of lines.slice(0, MAX.lines)) {
+    let o; try { o = JSON.parse(l); } catch (e) { notJSON++; continue; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) { notJSON++; continue; }
+    const s = byId.get(idOf(o._source)); if (!s) { unknown.add(clean(o._source, 30) || '(none)'); continue; }
+    if (s.events.length + s.failed.length >= MAX.perSource) continue;
+    const r = timeOf(o._received); if (r) received = Math.max(received, r.ms);
+    if (typeof o.raw === 'string') {
+      const kv = parseKV(o.raw);
+      if (kv) s.events.push(Object.assign({ _received: o._received }, kv)); else s.failed.push(clean(o.raw, 80));
+    } else s.events.push(o);
+  }
+  if (notJSON) warnings.push(notJSON + ' sample line' + (notJSON > 1 ? 's were' : ' was') + ' not a JSON object and ' + (notJSON > 1 ? 'were' : 'was') + ' skipped.');
+  if (unknown.size) warnings.push('Samples name sources that are not in the inventory: ' + Array.from(unknown).slice(0, 5).join(', ') + '.');
+  const asOfIn = timeOf(body.checked_at);
+  const asOf = asOfIn ? asOfIn.ms : isSample ? Date.parse(S.AS_OF) : received || Date.now();
+  const noteLines = String(nts).split(/\r?\n/).map(l => clean(l, 300)).filter(Boolean).slice(0, MAX.notes).map((text, i) => ({ line: i + 1, text }));
+  return { ctx: { sources, byId, lines: noteLines, asOf, isSample, warnings } };
+}
+
+// Picks, for each common field, whichever path covers more events: the catalog's or the agent's.
+function fieldMap(src, proposed) {
+  const cls = C.CLASSES[src.category]; if (!cls) return {};
+  const out = {}, n = src.events.length || 1;
+  const cover = (f, p) => p ? src.events.filter(e => { const v = getPath(e, p); return f === 'time' ? filled(v) && !!timeOf(v) : filled(v); }).length / n : 0;
+  for (const f of cls.required.concat(cls.optional)) {
+    const a = src.vendor && src.vendor.map ? src.vendor.map[f] : '', b = proposed && proposed[f];
+    const ca = cover(f, a), cb = cover(f, b);
+    if (b && cb > ca) out[f] = { path: b, coverage: cb, from: 'agent' }; else if (a) out[f] = { path: a, coverage: ca, from: 'catalog' };
+  }
+  return out;
+}
+
+// All checks for one source. Issues are listed in gate order; the first is what stops the gate.
+function inspect(src, proposed, asOf) {
+  const issues = [], add = (type, text, fix) => issues.push({ type, text, fix });
+  const cls = C.CLASSES[src.category], n = src.events.length, tried = n + src.failed.length;
+  const out = { id: src.id, product: src.product, category: src.category, kind: src.kind, known: !!src.vendor, owner: src.owner, events: n, unparsed: src.failed.length, mapping: {}, missing: [], time: null, volume: null, distinct: {} };
+  const syslog = /syslog/i.test(src.connection + ' ' + src.auth);
+  if (src.kind === 'response') { if (noCredential(src.auth)) add('missing credential', 'No credential yet.', 'Ask ' + src.owner + ' to create the integration user for ' + src.product + '.'); return finish(out, issues); }
+  if (!cls) { add('timestamp or schema issue', 'Category "' + src.category + '" has no event class in the common schema.', 'Set the category to identity, vpn, edr, siem, cloud, email or firewall.'); return finish(out, issues); }
+  // 1. Credential and read scopes.
+  if (!syslog && noCredential(src.auth)) { add('missing credential', 'No credential yet (' + (src.auth || 'blank') + ').', 'Ask ' + src.owner + ' to create the ' + src.product + ' credential and share it through the agreed secure channel.'); return finish(out, issues); }
+  if (!syslog && src.vendor) { const miss = src.vendor.read.filter(s => !hasScope(src.scopes, s)); out.missing_scopes = miss; if (miss.length) add('missing credential', 'Missing read scope' + (miss.length > 1 ? 's: ' : ': ') + miss.join(', ') + '.', 'Ask ' + src.owner + ' to grant ' + miss.join(' and ') + ' to the ' + (src.auth || 'credential').toLowerCase() + '.'); }
+  if (!tried) { add('incomplete or late data', 'No sample events have arrived.', 'Confirm the connector is running and send a fresh sample from ' + src.product + '.'); return finish(out, issues); }
+  // 2. Parsing.
+  if (src.failed.length && src.failed.length / tried > 0.05) add('broken parser', src.failed.length + ' of ' + tried + ' sample lines did not parse, for example "' + src.failed[0] + '".', 'Check for lines cut short in transit (message size or framing on the syslog path), then re-test the parser.');
+  // 3. Field mapping and timestamps.
+  out.mapping = fieldMap(src, proposed);
+  out.missing = cls.required.filter(f => !out.mapping[f] || out.mapping[f].coverage < 0.9);
+  if (!src.vendor && !Object.values(out.mapping).some(m => m.from === 'agent')) add('timestamp or schema issue', 'No field mapping yet for this in-house or unknown source.', 'Map its fields to the common schema (' + cls.label + ': ' + cls.required.join(', ') + ').');
+  else if (out.missing.length) add('timestamp or schema issue', 'Required fields not mapped in most events: ' + out.missing.join(', ') + '.', 'Map these fields or confirm ' + src.product + ' sends them.');
+  const tm = out.mapping.time;
+  if (tm && n) {
+    const vals = src.events.map(e => timeOf(getPath(e, tm.path))), ok = vals.filter(Boolean), naive = ok.filter(v => !v.zone).length;
+    const future = ok.filter(v => v.ms > asOf + 5 * 60000).length;
+    const lags = src.events.map((e, i) => { const r = timeOf(e._received), t = vals[i]; return r && t && t.zone ? (r.ms - t.ms) / 60000 : null; }).filter(x => x != null);
+    out.time = { read: ok.length, naive, unreadable: n - ok.length, future, median_delay_min: lags.length ? Math.round(median(lags)) : null, example: clean(getPath(src.events[0], tm.path), 40) };
+    if (naive / n > 0.5) add('timestamp or schema issue', 'Times have no time zone (for example "' + out.time.example + '"), so they cannot be lined up with other sources.', 'Have the device send a time zone, or set the source\'s time zone in the connector.');
+    if ((n - ok.length) / n > 0.1) add('timestamp or schema issue', (n - ok.length) + ' of ' + n + ' times could not be read.', 'Check the time format the parser expects.');
+    if (future) add('timestamp or schema issue', future + ' event' + (future > 1 ? 's are' : ' is') + ' dated in the future.', 'Check the source clock and its time zone.');
+    if (out.time.median_delay_min > 60) add('incomplete or late data', 'Events arrive a median ' + fmtMin(out.time.median_delay_min) + ' after they happen.', 'Confirm the polling interval, or agree this delay as known for ' + src.product + ' and note it in the gate sign-off.');
+  }
+  // 4. Volume.
+  if (src.expected > 0 && src.observed != null) {
+    out.volume = { expected: src.expected, observed: src.observed, ratio: src.observed / src.expected };
+    if (out.volume.ratio < 0.5) add('incomplete or late data', 'Received ' + fmt(src.observed) + ' of the ' + fmt(src.expected) + ' events a day the customer expects (' + pct(out.volume.ratio) + '%).', 'Confirm every account, region and tenant is connected.');
+  }
+  for (const f of ['cloud_account', 'region']) if (out.mapping[f]) out.distinct[f] = Array.from(new Set(src.events.map(e => clean(getPath(e, out.mapping[f].path), 40)).filter(Boolean))).slice(0, 10);
+  return finish(out, issues);
+}
+const fmtMin = m => m >= 90 ? (Math.round(m / 6) / 10) + ' hours' : m + ' minutes';
+function finish(out, issues) {
+  issues.sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  out.issues = issues; out.status = issues.length ? 'blocked' : 'ready'; out.blocker = issues.length ? issues[0].type : null;
+  return out;
+}
+
+// Checks a reading of the notes and the agent's mappings. Anything not backed by the inventory, the samples or a note line is rejected.
+function validate(ctx, d) {
+  d = d && typeof d === 'object' ? d : {};
+  const rejected = [], rej = (what, why) => rejected.push({ what: clean(what, 120), why }), arr = x => Array.isArray(x) ? x.slice(0, 80) : [];
+  const lineOf = v => { const n = parseInt(v, 10); return ctx.lines.some(l => l.line === n) ? n : null; };
+  const src = v => ctx.byId.get(idOf(v)) || ctx.sources.find(s => s.product.toLowerCase() === clean(v).toLowerCase()) || null;
+  const proposed = {}, mappings = [];
+  for (const m of arr(d.mappings)) {
+    if (!m || typeof m !== 'object') continue;
+    const s = src(m.source), f = clean(m.field, 30), p = clean(m.path, 100);
+    if (!s || s.kind !== 'log') { rej('mapping for ' + m.source, 'not a log source in the inventory'); continue; }
+    const cls = C.CLASSES[s.category]; if (!cls || !cls.required.concat(cls.optional).includes(f)) { rej(s.id + '.' + f, 'not a field of the ' + (cls ? cls.label : s.category) + ' class'); continue; }
+    if (!s.events.some(e => filled(getPath(e, p)))) { rej(s.id + '.' + f + ' = ' + p, 'that path is not in any ' + s.id + ' sample'); continue; }
+    (proposed[s.id] = proposed[s.id] || {})[f] = p; mappings.push({ source: s.id, field: f, path: p });
+  }
+  const useCases = [];
+  for (const u of arr(d.use_cases)) {
+    if (!u || typeof u !== 'object') continue;
+    const uc = C.USE_CASES.find(x => x.id === clean(u.use_case)), line = lineOf(u.line);
+    if (!uc) { rej('use case ' + u.use_case, 'not in the use case catalog'); continue; }
+    if (!line) { rej('use case ' + uc.id, 'cites no note line'); continue; }
+    const ss = []; for (const x of arr(u.sources)) { const s = src(x); if (s && s.kind === 'log' && uc.categories.includes(s.category)) ss.push(s.id); else rej(uc.id + ' source ' + x, 'not an inventory source of a kind this use case needs'); }
+    useCases.push({ id: uc.id, line, sources: Array.from(new Set(ss)) });
+  }
+  const response = [];
+  for (const r of arr(d.response)) {
+    if (!r || typeof r !== 'object') continue;
+    const s = src(r.source), a = clean(r.action, 40), line = lineOf(r.line);
+    if (!s || !s.vendor) { rej('response ' + a + ' on ' + r.source, 'not a known product in the inventory'); continue; }
+    if (!(a in s.vendor.actions)) { rej('response ' + a + ' on ' + s.id, s.product + ' has no such action in the catalog'); continue; }
+    if (!line) { rej('response ' + a, 'cites no note line'); continue; }
+    if (!response.some(x => x.source === s.id && x.action === a)) response.push({ source: s.id, action: a, line });
+  }
+  const context = [];
+  for (const c of arr(d.context)) {
+    if (!c || typeof c !== 'object') continue;
+    const type = clean(c.type, 20), value = clean(c.value, 80), line = lineOf(c.line);
+    if (!C.CONTEXT_TYPES[type]) { rej('context ' + value, 'unknown type ' + type); continue; }
+    if (!line || !value || !ctx.lines[line - 1].text.toLowerCase().includes(value.toLowerCase())) { rej('context ' + value, 'that value is not written in the cited note line'); continue; }
+    if (!context.some(x => x.value.toLowerCase() === value.toLowerCase())) context.push({ type, value, line });
+  }
+  let gate = null;
+  if (d.gate_date && typeof d.gate_date === 'object') {
+    const t = Date.parse(clean(d.gate_date.date, 10) + 'T00:00:00Z'), line = lineOf(d.gate_date.line);
+    if (isNaN(t) || !line) rej('gate date', 'not a date with a note line');
+    else { const dt = new Date(t), mon = dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), day = dt.getUTCDate(), txt = ctx.lines[line - 1].text.toLowerCase();
+      const forms = [mon.toLowerCase() + ' ' + day, dt.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }).toLowerCase() + ' ' + day, (dt.getUTCMonth() + 1) + '/' + day, dt.toISOString().slice(0, 10)];
+      if (forms.some(f => new RegExp('(^|\\D)' + f.replace(/[/.-]/g, '\\$&') + '(\\D|$)').test(txt))) gate = { ms: t, line }; else rej('gate date ' + d.gate_date.date, 'that date is not written in line ' + line); }
+  }
+  const assumptions = arr(d.assumptions).map(a => a && typeof a === 'object' ? { text: clean(a.text, 240), line: lineOf(a.line) } : null).filter(a => a && a.text);
+  const questions = arr(d.questions).slice(0, 25).map(q => q && typeof q === 'object' ? { question: clean(q.question, 300), line: lineOf(q.line) } : { question: clean(q, 300), line: null }).filter(q => q.question);
+  return { proposed, mappings, useCases, response, context, gate, assumptions, questions, summary: clean(d.summary, 400), rejected };
+}
+
+const addBusinessDays = (ms, k) => { let d = new Date(ms); d.setUTCHours(0, 0, 0, 0); while (k > 0) { d = new Date(d.getTime() + 864e5); if (d.getUTCDay() % 6) k--; } return d.getTime(); };
+const day = ms => new Date(ms).toISOString().slice(0, 10);
+
+// Builds the full gate report from a reading of the notes (the agent's, the stored sample reading, or the keyword rules).
+function build(ctx, draft, source) {
+  const v = validate(ctx, draft);
+  const checks = ctx.sources.map(s => inspect(s, v.proposed[s.id], ctx.asOf)), byId = new Map(checks.map(c => [c.id, c]));
+  const logs = checks.filter(c => c.kind === 'log'), ready = logs.filter(c => c.status === 'ready');
+  // Detection coverage: a use case is covered when one of its sources is ready and maps every field it needs.
+  const useCases = v.useCases.map(u => {
+    const uc = C.USE_CASES.find(x => x.id === u.id);
+    const cands = (u.sources.length ? u.sources : logs.filter(c => uc.categories.includes(c.category)).map(c => c.id)).map(id => byId.get(id));
+    const good = cands.filter(c => c.status === 'ready' && uc.fields.every(f => c.mapping[f] && c.mapping[f].coverage >= 0.9));
+    let why = '';
+    if (good.length) why = 'Covered by ' + good.map(c => c.product).join(' and ') + '.';
+    else if (!cands.length) why = 'No ' + uc.categories.join(' or ') + ' source is in the inventory.';
+    else why = cands.map(c => c.status !== 'ready' ? c.product + ': blocked by ' + c.blocker : c.product + ': does not map ' + uc.fields.filter(f => !(c.mapping[f] && c.mapping[f].coverage >= 0.9)).join(', ')).join('; ') + '.';
+    return { id: u.id, label: uc.label, line: u.line, sources: cands.map(c => c.id), status: good.length ? 'covered' : 'gap', why };
+  });
+  const response = v.response.map(r => { const s = ctx.byId.get(r.source), need = s.vendor.actions[r.action], ok = hasScope(s.scopes, need) && !noCredential(s.auth);
+    return { source: r.source, product: s.product, action: r.action, label: C.ACTION_LABEL[r.action] || r.action, line: r.line, status: ok ? 'ready' : 'needs scope', needs: ok ? '' : need, owner: s.owner }; });
+  const allValues = ctx.sources.map(s => s.events.map(e => JSON.stringify(e)).join('\n').toLowerCase());
+  const context = v.context.map(c => { const where = ctx.sources.filter((s, i) => allValues[i].includes(c.value.toLowerCase())).map(s => s.id); return Object.assign({ label: C.CONTEXT_TYPES[c.type], seen: where.length > 0, where }, c); });
+  // RAID log. Owners come from the inventory; due dates are proposals, two business days from the check.
+  const due = day(addBusinessDays(ctx.asOf, 2)), raid = [];
+  for (const c of checks) for (const i of c.issues) raid.push({ type: 'Issue', item: c.product + ': ' + i.text, action: i.fix, owner: c.owner, due, stops_gate: i === c.issues[0], category: i.type });
+  for (const u of useCases.filter(u => u.status === 'gap')) raid.push({ type: 'Risk', item: u.label + ' (note line ' + u.line + ') is not covered. ' + u.why, action: 'Clears when the sources above are ready.', owner: 'Delivery lead', due: v.gate ? day(v.gate.ms) : due });
+  for (const r of response.filter(r => r.status !== 'ready')) raid.push({ type: 'Dependency', item: 'To ' + r.label + ' in ' + r.product + ' (note line ' + r.line + '), the integration needs ' + r.needs + '.', action: 'Ask ' + r.owner + ' to grant ' + r.needs + ' before Stage 2.', owner: r.owner, due });
+  for (const a of v.assumptions) raid.push({ type: 'Assumption', item: a.text + (a.line ? ' (note line ' + a.line + ')' : ''), action: 'Confirm with the customer.', owner: 'Delivery lead', due });
+  // Questions: the agent's, then the ones the checks raise.
+  const questions = v.questions.map(q => Object.assign({ from: 'agent' }, q));
+  for (const c of context.filter(c => !c.seen)) questions.push({ question: c.label + ' "' + c.value + '" does not appear in any sample event. Is the name exactly as written, and is the source that would log it connected?', line: c.line, from: 'check' });
+  for (const r of response.filter(r => r.status !== 'ready')) questions.push({ question: 'To ' + r.label + ' in ' + r.product + ', we need ' + r.needs + ' granted to the integration. Can ' + r.owner + ' add it?', line: r.line, from: 'check' });
+  const used = new Set([].concat(v.useCases.map(u => u.line), v.response.map(r => r.line), v.context.map(c => c.line), v.questions.map(q => q.line), v.assumptions.map(a => a.line), v.gate ? [v.gate.line] : []).filter(Boolean));
+  const unused = ctx.lines.filter(l => !used.has(l.line));
+  for (const l of unused) questions.push({ question: 'Note line ' + l.line + ' did not become a check: "' + l.text + '". What should we do with it?', line: l.line, from: 'unused' });
+  const mapping_rows = [];
+  for (const c of logs) for (const [f, m] of Object.entries(c.mapping)) mapping_rows.push({ source: c.id, field: f, path: m.path, coverage: Math.round(m.coverage * 100) / 100, from: m.from, required: (C.CLASSES[c.category] || { required: [] }).required.includes(f) });
+  const byType = {}; logs.filter(c => c.blocker).forEach(c => { byType[c.blocker] = (byType[c.blocker] || 0) + 1; });
+  const gaps = useCases.filter(u => u.status === 'gap').length;
+  const gate = { call: ready.length === logs.length && logs.length ? 'GO' : 'NO-GO', ready: ready.length, total: logs.length, blockers: logs.length - ready.length, by_type: byType,
+    date: v.gate ? day(v.gate.ms) : null, days_left: v.gate ? Math.round((v.gate.ms - ctx.asOf) / 864e5) : null, checked: new Date(ctx.asOf).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
+  const summary = (gate.call === 'GO' ? 'Go for Stage 1: all ' + gate.total + ' log sources are connected, normalized and on time.' : 'No-go for Stage 1: ' + gate.ready + ' of ' + gate.total + ' log sources are ready. ')
+    + (gate.blockers ? ORDER.filter(t => byType[t]).map(t => byType[t] + ' ' + t).join(', ') + '.' : '') + (gaps ? ' ' + gaps + ' requested detection' + (gaps > 1 ? 's are' : ' is') + ' not covered yet.' : '');
+  return { source, gate, summary: summary.replace(/\s+/g, ' ').trim(), agent_summary: v.summary, sources: checks, use_cases: useCases, response, context, raid, questions, mapping_rows, mappings: v.mappings, rejected: v.rejected, warnings: ctx.warnings,
+    counts: { sources: ctx.sources.length, log_sources: logs.length, ready: ready.length, blockers: gate.blockers, gaps, response_needs: response.filter(r => r.status !== 'ready').length, questions: questions.length, note_lines: ctx.lines.length, unused_lines: unused.length } };
+}
+
+// Without a model: the sample gets its stored reading; other input gets keyword matching and catalog mappings only.
+function keywordReading(ctx) {
+  const use_cases = [];
+  for (const l of ctx.lines) for (const u of C.USE_CASES) if (u.words.test(l.text)) use_cases.push({ use_case: u.id, line: l.line });
+  return { use_cases };
+}
+function base(ctx) {
+  const r = ctx.isSample ? build(ctx, S.READING, 'sample') : build(ctx, keywordReading(ctx), 'rules');
+  r.note = ctx.isSample ? 'A stored reading of the sample notes, so the page works without a model key.' : 'No model ran, so the notes were matched by keywords only and in-house sources have no field mapping.';
+  return r;
+}
+
+// One checklist CSV for the customer and the delivery team.
+function toCSV(r) {
+  const q = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['source', 'product', 'status', 'stops the gate', 'issue', 'fix', 'owner']];
+  for (const c of r.sources) { if (!c.issues.length) rows.push([c.id, c.product, c.status, '', '', '', c.owner]); c.issues.forEach((i, k) => rows.push([c.id, c.product, c.status, k === 0 ? 'yes' : '', i.text, i.fix, c.owner])); }
+  return rows.map(x => x.map(q).join(',')).join('\n') + '\n';
+}
+function mappingCSV(r) { return 'source,common_field,source_path,coverage,from,required\n' + r.mapping_rows.map(m => [m.source, m.field, m.path, m.coverage, m.from, m.required ? 'yes' : ''].join(',')).join('\n') + '\n'; }
+
+module.exports = { ORDER, MAX, prepare, inspect, validate, build, base, keywordReading, fieldMap, getPath, leaves, timeOf, parseKV, splitCSV, toCSV, mappingCSV, hasScope };
+
+;return module.exports})();
+
+const D=DOMAIN,S=SAMPLE,$=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let api=((window.APP_CONFIG||{}).apiBase||'').replace(/\/$/,''),info=null,R=null;
+const inputs=()=>({inventory:$('inventory').value,samples:$('samples').value,notes:$('notes').value});
+function local(){const p=D.prepare(inputs());if(p.error){msg(p.error);return null}return D.base(p.ctx)}
+function msg(t){const m=$('amsg');m.textContent=t||'';m.style.display=t?'block':'none'}
+function modeText(r,model){return (r.source==='agent'?'The agent read the notes'+(model?' ('+model+')':'')+'. ':'')+(r.note||'')}
+const st=s=>'<span class="st '+(s==='ready'||s==='covered'?'':s==='needs scope'?'w':'b')+'">'+esc(s)+'</span>';
+function paint(r,mode){R=r;const c=r.counts,g=r.gate;
+ $('nums').innerHTML=[[g.ready+'/'+g.total,'log sources ready',g.blockers?'r':''],[c.blockers,'blockers',c.blockers?'r':''],[c.gaps,'detection gaps',c.gaps?'r':''],[c.questions,'questions']].map(x=>'<div><b class="'+(x[2]||'')+'">'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+ $('gate').innerHTML='<span class="call '+(g.call==='GO'?'go':'')+'">'+g.call+'</span><p>'+esc(r.summary)+(g.date?' <span class="m">Gate date '+g.date+(g.days_left!=null?', '+g.days_left+' days from the check':'')+'.</span>':'')+' <span class="m">Checked '+esc(g.checked)+'.</span></p>';
+ $('srcs').innerHTML='<thead><tr><th>Source</th><th>Status</th><th>What stops it, and the fix</th><th>Owner</th></tr></thead><tbody>'+r.sources.map(s=>'<tr><td>'+esc(s.product)+'<span class="m">'+esc(s.category)+(s.kind==='response'?', response':'')+'</span></td><td>'+st(s.status)+'</td><td class="why">'+(s.issues.length?s.issues.map((i,k)=>(k?'':'<b>'+esc(i.type)+':</b> ')+esc(i.text)+'<span class="fix">'+esc(i.fix)+'</span>').join(''):(s.events?s.events+' events parsed and mapped':'Integration ready'))+'</td><td>'+esc(s.owner)+'</td></tr>').join('')+'</tbody>';
+ $('ucs').innerHTML='<thead><tr><th>Detection</th><th>Status</th><th>Why</th></tr></thead><tbody>'+(r.use_cases.length?r.use_cases.map(u=>'<tr><td>'+esc(u.label)+'<span class="m">line '+u.line+'</span></td><td>'+st(u.status)+'</td><td class="why">'+esc(u.why)+'</td></tr>').join(''):'<tr><td colspan="3" class="why">No detections read from the notes.</td></tr>')+'</tbody>';
+ $('raid').innerHTML='<thead><tr><th>Type</th><th>Item and action</th><th>Owner</th><th>Due</th></tr></thead><tbody>'+r.raid.map(x=>'<tr><td>'+x.type+'</td><td class="why">'+esc(x.item)+'<span class="fix">'+esc(x.action)+'</span></td><td>'+esc(x.owner)+'</td><td class="n">'+x.due+'</td></tr>').join('')+'</tbody>';
+ $('map').innerHTML='<thead><tr><th>Source</th><th>Field</th><th>Path</th><th class="n">Coverage</th></tr></thead><tbody>'+r.mapping_rows.map(m=>'<tr><td>'+esc(m.source)+'</td><td>'+esc(m.field)+(m.required?'':' <span class="m">optional</span>')+'</td><td class="why">'+esc(m.path)+(m.from==='agent'?' <span class="m">agent</span>':'')+'</td><td class="n">'+Math.round(m.coverage*100)+'%</td></tr>').join('')+'</tbody>';
+ $('qs').innerHTML=r.questions.map(q=>'<li>'+esc(q.question)+(q.line?' <span class="m">line '+q.line+'</span>':'')+'</li>').join('')||'<li>No questions.</li>';
+ $('resp').innerHTML=r.response.map(x=>'<li>'+st(x.status)+' '+esc(x.product)+': '+esc(x.label)+(x.needs?' (needs '+esc(x.needs)+')':'')+' <span class="m">line '+x.line+'</span></li>').join('')||'<li class="small">None read from the notes.</li>';
+ $('ctxl').innerHTML=r.context.map(x=>'<li>'+esc(x.label)+': '+esc(x.value)+' <span class="m">'+(x.seen?'seen in '+esc(x.where.join(', ')):'not seen in samples')+', line '+x.line+'</span></li>').join('')||'<li class="small">None read from the notes.</li>';
+ $('rej').innerHTML=r.rejected.map(x=>'<li>'+esc(x.what)+' <span class="m">'+esc(x.why)+'</span></li>').concat(r.warnings.map(w=>'<li>'+esc(w)+'</li>')).join('')||'<li class="small">Nothing rejected.</li>';
+ $('mode').textContent=mode||modeText(r)}
+const save=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('dlcsv').onclick=()=>save('stage1-checklist.csv',D.toCSV(R),'text/csv');$('dlmap').onclick=()=>save('field-mapping.csv',D.mappingCSV(R),'text/csv');
+$('cpq').onclick=e=>navigator.clipboard.writeText(R.questions.map((q,i)=>(i+1)+'. '+q.question).join('\n')).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy questions',1200)});
+$('reset').onclick=()=>{$('inventory').value=S.INVENTORY;$('samples').value=S.SAMPLES;$('notes').value=S.NOTES;msg('');$('steps').innerHTML='';const r=local();if(r)paint(r)};
+async function ping(){if(!api&&location.protocol==='file:')return;try{const r=await fetch(api+'/api/agent');info=r.ok?await r.json():null}catch(e){info=null}
+ $('code').style.display=info&&info.enabled&&info.needsCode?'block':'none';$('run').textContent=info&&info.enabled?'Run with the agent':'Run the gate check';if(info&&info.enabled)$('mode').textContent='Agent ready: '+info.provider+' / '+info.model+'.'}
+$('conbtn').onclick=()=>{api=$('apiurl').value.trim().replace(/\/$/,'');ping()};
+$('run').onclick=async()=>{msg('');const r0=local();if(!r0)return;if(!(info&&info.enabled)){paint(r0);return}
+ const b=$('run');b.disabled=true;$('steps').innerHTML='<li>The agent is reading the inventory, samples and notes</li>';
+ try{const res=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign(inputs(),{code:$('code').value}))});const j=await res.json();
+  if(!res.ok){msg(j.error||('The server answered '+res.status));$('steps').innerHTML='';return}
+  if(j.error)msg('The agent failed ('+j.error+'), so this is the result without it.');
+  $('steps').innerHTML=(j.trace||[]).map(t=>'<li>'+esc(t.note)+'</li>').join('');paint(j.result,modeText(j.result,j.model))}
+ catch(e){msg('Could not reach the backend: '+e.message);$('steps').innerHTML=''}finally{b.disabled=false}};
+$('inventory').value=S.INVENTORY;$('samples').value=S.SAMPLES;$('notes').value=S.NOTES;paint(local());ping();
+</script></div></body></html>

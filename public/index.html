@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage 1 gate check</title>
+<style>
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:DMS;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:DMM;src:url(fonts/dm-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+:root{--bg:#14181D;--card:#1C2128;--ink:#E7EAED;--ink2:#A3ADB8;--ink3:#78838F;--line:#2C343D;--late:#F0A63A;--hot:#EF6A5B;--ok:#6FB59A;--bar:#3A4550;--ui:DMS,system-ui,sans-serif;--mono:DMM,ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--late);outline-offset:2px}
+.page{max-width:1240px;margin:0 auto;padding:24px 24px 56px}
+.top{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.title{margin:0;font:700 clamp(26px,3.4vw,38px)/1.05 var(--ui);letter-spacing:-.015em}.title small{display:block;font:400 15px/1.4 var(--ui);color:var(--ink2);letter-spacing:0;margin-top:6px;max-width:46ch}
+.nums{display:flex;gap:28px;flex-wrap:wrap;margin-left:auto}.nums div b{display:block;font:500 30px/1.05 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nums div b.r{color:var(--late)}.nums div span{font-size:13px;color:var(--ink2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}.card h2{margin:0 0 2px;font-size:20px;font-weight:700}.s{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}@media(max-width:960px){.cols{grid-template-columns:1fr}.page{padding:16px 14px 40px}}
+.cols>div{min-width:0}
+.tag{display:inline-block;font:700 11px/1 var(--mono);padding:3px 5px 2px;border-radius:3px;border:1px solid var(--ink3);color:var(--ink2);margin-right:6px;vertical-align:1px}.tag.stat{border-color:var(--hot);color:var(--hot)}.tag.urgent{border-color:var(--late);color:var(--late)}
+.tt{width:100%;border-collapse:collapse;font-size:14.5px}.tt th{text-align:left;font:500 12.5px var(--ui);color:var(--ink3);padding:6px 6px;border-bottom:1px solid var(--ink3)}.tt td{padding:8px 6px;border-bottom:1px solid var(--line)}.tt .n{text-align:right;font:400 13.5px var(--mono);font-variant-numeric:tabular-nums}.tt th.n{text-align:right;font-family:var(--ui)}
+.btn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ink2);background:transparent}.btn.pri{background:var(--late);color:#1A1204;border-color:var(--late);font-weight:700}.btn:disabled{opacity:.5}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text],input[type=password],input[type=number]{height:38px;border:1px solid var(--ink3);background:#12161A;border-radius:8px;padding:0 10px;min-width:0;flex:1 1 160px}
+.agentmsg{display:none;margin-top:8px;background:#3A1E1B;color:#F6C3BC;padding:8px 12px;border-radius:8px;font-size:14.5px}
+#steps{list-style:none;margin:10px 0 0;padding:0;color:var(--ink2);font-size:14px}#steps li{padding:2px 0 2px 16px;position:relative}#steps li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;background:var(--late);border-radius:50%}
+.lede{max-width:72ch}
+textarea{height:130px}#samples{height:150px}
+.lbl{font-size:13px;color:var(--ink2);margin:10px 0 4px;display:block}
+.gate{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gate .call{font:700 22px/1 var(--mono);padding:8px 12px;border-radius:8px;border:2px solid var(--hot);color:var(--hot)}.gate .call.go{border-color:var(--ok);color:var(--ok)}.gate p{margin:0;flex:1 1 320px}
+.st{font:700 11px/1 var(--mono);padding:3px 6px 2px;border-radius:3px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}.st.b{border-color:var(--hot);color:var(--hot)}.st.w{border-color:var(--late);color:var(--late)}
+.tt td{vertical-align:top}.tt td.why{color:var(--ink2);font-size:13.5px}.tt td .fix{display:block;color:var(--ink3);font-size:13px;margin-top:2px}
+.ql{margin:0;padding-left:20px}.ql li{margin:4px 0;font-size:14.5px}.m{color:var(--ink3);font-size:12.5px;margin-left:4px}
+.scroll{overflow-x:auto}.mode{color:var(--ink2);font-size:13.5px;margin:8px 0 0}
+</style></head><body><div class="page">
+<div class="top"><h1 class="title">Stage 1 gate check<small class="lede">Log source ingestion and parser validation for a new security operations customer. The customer sends its source inventory, sample events and kickoff notes. Code checks every source; the agent reads the notes and maps in-house sources to the common schema. You get the go-live call, what stops it, who fixes it, and the questions to send back.</small></h1><div class="nums" id="nums"></div></div>
+<div class="card gate" id="gate"></div>
+<div class="cols"><div>
+ <div class="card"><h2>Source checklist</h2><p class="s">Credentials and scopes, parsing, field mapping, timestamps, volume and delay, checked in code. The first issue on a source is the one that stops the gate.</p>
+  <div class="scroll"><table class="tt" id="srcs"></table></div><div class="row2" style="margin-top:8px"><button class="btn" id="dlcsv">Download checklist CSV</button></div></div>
+ <div class="card"><h2>Detection coverage</h2><p class="s">Each detection the kickoff notes ask for, and whether a ready source maps every field it needs.</p><div class="scroll"><table class="tt" id="ucs"></table></div></div>
+ <div class="card"><h2>RAID log</h2><p class="s">Issues, risks, dependencies and assumptions, with owners from the inventory. Due dates are proposals, two business days from the check.</p><div class="scroll"><table class="tt" id="raid"></table></div></div>
+ <div class="card"><h2>Field mapping</h2><p class="s">Common schema field, where it sits in each source, and the share of sample events that carry it. "agent" rows were proposed by the agent and checked against the samples.</p><div class="scroll"><table class="tt" id="map"></table></div><div class="row2" style="margin-top:8px"><button class="btn" id="dlmap">Download mapping CSV</button></div></div>
+ </div><div>
+ <div class="card"><h2>Customer inputs</h2><p class="s">Inventory columns: source_id, product, category, connection, auth, scopes_granted (semicolons), expected_per_day, observed_last_24h, owner. Samples: one JSON event per line with "_source" (and "_received" if you have it); syslog lines go in "raw".</p>
+  <label class="lbl" for="inventory">Source inventory CSV</label><textarea id="inventory" spellcheck="false"></textarea>
+  <label class="lbl" for="samples">Sample events (NDJSON)</label><textarea id="samples" spellcheck="false"></textarea>
+  <label class="lbl" for="notes">Kickoff notes, one per line</label><textarea id="notes"></textarea>
+  <div class="row2" style="margin-top:8px"><input type="password" id="code" placeholder="Access code" aria-label="Access code" autocomplete="off" style="display:none"><button class="btn pri" id="run">Run the gate check</button><button class="btn" id="reset">Use the sample</button></div>
+  <div class="agentmsg" id="amsg"></div><p class="mode" id="mode"></p><ul id="steps"></ul>
+  <details class="conn"><summary>Connect an agent backend</summary><div class="row2"><input type="text" id="apiurl" placeholder="https://your-worker.workers.dev" aria-label="Backend address"><button class="btn" id="conbtn">Connect</button></div></details></div>
+ <div class="card"><h2>Questions for the customer</h2><p class="s">From the agent's reading, the checks, and any note line that did not become a check.</p><ol class="ql" id="qs"></ol><div class="row2" style="margin-top:8px"><button class="btn" id="cpq">Copy questions</button></div></div>
+ <div class="card"><h2>Response actions</h2><p class="s">Automations the notes ask for, and whether the integration has the scope to run them.</p><ul class="ql" id="resp"></ul></div>
+ <div class="card"><h2>Environment context</h2><p class="s">VIP users, service accounts and critical assets from the notes, and whether they show up in the samples.</p><ul class="ql" id="ctxl"></ul></div>
+ <div class="card"><h2>What the agent could not back up</h2><p class="s">Anything naming a source, field path, action or note line that the inputs do not contain is rejected here and left out of the report.</p><ul class="ql" id="rej"></ul></div>
+ </div></div>
+<script src="config.js"></script>
+<script>
+/*BUNDLE*/
+const D=DOMAIN,S=SAMPLE,$=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let api=((window.APP_CONFIG||{}).apiBase||'').replace(/\/$/,''),info=null,R=null;
+const inputs=()=>({inventory:$('inventory').value,samples:$('samples').value,notes:$('notes').value});
+function local(){const p=D.prepare(inputs());if(p.error){msg(p.error);return null}return D.base(p.ctx)}
+function msg(t){const m=$('amsg');m.textContent=t||'';m.style.display=t?'block':'none'}
+function modeText(r,model){return (r.source==='agent'?'The agent read the notes'+(model?' ('+model+')':'')+'. ':'')+(r.note||'')}
+const st=s=>'<span class="st '+(s==='ready'||s==='covered'?'':s==='needs scope'?'w':'b')+'">'+esc(s)+'</span>';
+function paint(r,mode){R=r;const c=r.counts,g=r.gate;
+ $('nums').innerHTML=[[g.ready+'/'+g.total,'log sources ready',g.blockers?'r':''],[c.blockers,'blockers',c.blockers?'r':''],[c.gaps,'detection gaps',c.gaps?'r':''],[c.questions,'questions']].map(x=>'<div><b class="'+(x[2]||'')+'">'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+ $('gate').innerHTML='<span class="call '+(g.call==='GO'?'go':'')+'">'+g.call+'</span><p>'+esc(r.summary)+(g.date?' <span class="m">Gate date '+g.date+(g.days_left!=null?', '+g.days_left+' days from the check':'')+'.</span>':'')+' <span class="m">Checked '+esc(g.checked)+'.</span></p>';
+ $('srcs').innerHTML='<thead><tr><th>Source</th><th>Status</th><th>What stops it, and the fix</th><th>Owner</th></tr></thead><tbody>'+r.sources.map(s=>'<tr><td>'+esc(s.product)+'<span class="m">'+esc(s.category)+(s.kind==='response'?', response':'')+'</span></td><td>'+st(s.status)+'</td><td class="why">'+(s.issues.length?s.issues.map((i,k)=>(k?'':'<b>'+esc(i.type)+':</b> ')+esc(i.text)+'<span class="fix">'+esc(i.fix)+'</span>').join(''):(s.events?s.events+' events parsed and mapped':'Integration ready'))+'</td><td>'+esc(s.owner)+'</td></tr>').join('')+'</tbody>';
+ $('ucs').innerHTML='<thead><tr><th>Detection</th><th>Status</th><th>Why</th></tr></thead><tbody>'+(r.use_cases.length?r.use_cases.map(u=>'<tr><td>'+esc(u.label)+'<span class="m">line '+u.line+'</span></td><td>'+st(u.status)+'</td><td class="why">'+esc(u.why)+'</td></tr>').join(''):'<tr><td colspan="3" class="why">No detections read from the notes.</td></tr>')+'</tbody>';
+ $('raid').innerHTML='<thead><tr><th>Type</th><th>Item and action</th><th>Owner</th><th>Due</th></tr></thead><tbody>'+r.raid.map(x=>'<tr><td>'+x.type+'</td><td class="why">'+esc(x.item)+'<span class="fix">'+esc(x.action)+'</span></td><td>'+esc(x.owner)+'</td><td class="n">'+x.due+'</td></tr>').join('')+'</tbody>';
+ $('map').innerHTML='<thead><tr><th>Source</th><th>Field</th><th>Path</th><th class="n">Coverage</th></tr></thead><tbody>'+r.mapping_rows.map(m=>'<tr><td>'+esc(m.source)+'</td><td>'+esc(m.field)+(m.required?'':' <span class="m">optional</span>')+'</td><td class="why">'+esc(m.path)+(m.from==='agent'?' <span class="m">agent</span>':'')+'</td><td class="n">'+Math.round(m.coverage*100)+'%</td></tr>').join('')+'</tbody>';
+ $('qs').innerHTML=r.questions.map(q=>'<li>'+esc(q.question)+(q.line?' <span class="m">line '+q.line+'</span>':'')+'</li>').join('')||'<li>No questions.</li>';
+ $('resp').innerHTML=r.response.map(x=>'<li>'+st(x.status)+' '+esc(x.product)+': '+esc(x.label)+(x.needs?' (needs '+esc(x.needs)+')':'')+' <span class="m">line '+x.line+'</span></li>').join('')||'<li class="small">None read from the notes.</li>';
+ $('ctxl').innerHTML=r.context.map(x=>'<li>'+esc(x.label)+': '+esc(x.value)+' <span class="m">'+(x.seen?'seen in '+esc(x.where.join(', ')):'not seen in samples')+', line '+x.line+'</span></li>').join('')||'<li class="small">None read from the notes.</li>';
+ $('rej').innerHTML=r.rejected.map(x=>'<li>'+esc(x.what)+' <span class="m">'+esc(x.why)+'</span></li>').concat(r.warnings.map(w=>'<li>'+esc(w)+'</li>')).join('')||'<li class="small">Nothing rejected.</li>';
+ $('mode').textContent=mode||modeText(r)}
+const save=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('dlcsv').onclick=()=>save('stage1-checklist.csv',D.toCSV(R),'text/csv');$('dlmap').onclick=()=>save('field-mapping.csv',D.mappingCSV(R),'text/csv');
+$('cpq').onclick=e=>navigator.clipboard.writeText(R.questions.map((q,i)=>(i+1)+'. '+q.question).join('\n')).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy questions',1200)});
+$('reset').onclick=()=>{$('inventory').value=S.INVENTORY;$('samples').value=S.SAMPLES;$('notes').value=S.NOTES;msg('');$('steps').innerHTML='';const r=local();if(r)paint(r)};
+async function ping(){if(!api&&location.protocol==='file:')return;try{const r=await fetch(api+'/api/agent');info=r.ok?await r.json():null}catch(e){info=null}
+ $('code').style.display=info&&info.enabled&&info.needsCode?'block':'none';$('run').textContent=info&&info.enabled?'Run with the agent':'Run the gate check';if(info&&info.enabled)$('mode').textContent='Agent ready: '+info.provider+' / '+info.model+'.'}
+$('conbtn').onclick=()=>{api=$('apiurl').value.trim().replace(/\/$/,'');ping()};
+$('run').onclick=async()=>{msg('');const r0=local();if(!r0)return;if(!(info&&info.enabled)){paint(r0);return}
+ const b=$('run');b.disabled=true;$('steps').innerHTML='<li>The agent is reading the inventory, samples and notes</li>';
+ try{const res=await fetch(api+'/api/agent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign(inputs(),{code:$('code').value}))});const j=await res.json();
+  if(!res.ok){msg(j.error||('The server answered '+res.status));$('steps').innerHTML='';return}
+  if(j.error)msg('The agent failed ('+j.error+'), so this is the result without it.');
+  $('steps').innerHTML=(j.trace||[]).map(t=>'<li>'+esc(t.note)+'</li>').join('');paint(j.result,modeText(j.result,j.model))}
+ catch(e){msg('Could not reach the backend: '+e.message);$('steps').innerHTML=''}finally{b.disabled=false}};
+$('inventory').value=S.INVENTORY;$('samples').value=S.SAMPLES;$('notes').value=S.NOTES;paint(local());ping();
+</script></div></body></html>

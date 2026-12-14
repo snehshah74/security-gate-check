@@ -1,0 +1,11 @@
+source_id,product,category,connection,auth,scopes_granted,expected_per_day,observed_last_24h,owner
+okta,Okta Workforce Identity,identity,API,OAuth service app,okta.logs.read,120000,118400,Jen Alvarez (IAM)
+entra,Microsoft Entra ID,identity,API,App registration,AuditLog.Read.All;Directory.Read.All,90000,87250,Jen Alvarez (IAM)
+crowdstrike,CrowdStrike Falcon,edr,API,API client,Alerts: Read;Hosts: Read,400,388,Sam Okafor (Endpoint)
+cloudtrail,AWS CloudTrail,cloud,S3 + SQS,IAM role,s3:GetObject;sqs:ReceiveMessage;sqs:DeleteMessage,180000,41300,Rafael Ortiz (Cloud)
+m365,Microsoft Defender for Office 365,email,API,App registration,SecurityAlert.Read.All;ThreatHunting.Read.All,25000,24100,Jen Alvarez (IAM)
+fortigate,FortiGate firewalls,firewall,Syslog,None (syslog over TLS),,2000000,1910000,Kim Tran (Network)
+vpn,Harborline VPN gateway (in-house),vpn,Webhook,Shared secret,,15000,14820,Kim Tran (Network)
+splunk,Splunk Enterprise,siem,API,Pending,,3000,0,Dev Patel (SOC)
+gworkspace,Google Workspace,identity,API,Service account,admin.reports.audit.readonly,8000,7900,Jen Alvarez (IAM)
+servicenow,ServiceNow,ticketing,API,Integration user,itil,,,Dev Patel (SOC)

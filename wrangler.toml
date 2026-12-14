@@ -1,0 +1,11 @@
+name = "security-gate-check"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+keep_vars = true
+[assets]
+directory = "./docs"
+binding = "ASSETS"
+# Secrets (never put these in this file):
+#   npx wrangler secret put GEMINI_API_KEY   (or GROQ_API_KEY)
+#   npx wrangler secret put ACCESS_CODE      (optional, gates agent runs)
+# Optional vars: LLM_PROVIDER, LLM_MODEL, ALLOWED_ORIGIN, RUNS_PER_HOUR
